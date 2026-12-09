@@ -25,6 +25,8 @@ jobs:
       - run: uv sync --frozen
       - run: uv run ruff check . && uv run ruff format --check .
       - run: uv run playwright install --with-deps chromium
+      # fail2ban-regex checks edge/fail2ban's filter against sample Caddy log lines.
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq fail2ban
       - run: uv run pytest
 
   tnoodle-contract:

@@ -1,7 +1,7 @@
 # Standalone Caddy
 
 The Caddy stack that fronts scramble-challenge and any other app sharing its
-`scramble-challenge-edge` Docker network (wca-records-analyser, timer-app-pr-tracker, puzzle-trainer and tds-hub today). Deliberately
+`scramble-challenge-edge` Docker network (wca-records-analyser, timer-app-pr-tracker, puzzle-trainer, tds-hub and commute-helper today). Deliberately
 its own Compose project — `name: caddy` in [`compose.yaml`](compose.yaml) — separate
 from every app it fronts, so that redeploying any one app's own stack never restarts
 this, and vice versa.
@@ -30,6 +30,44 @@ HUB_SITE_ADDRESS=tds-hub.duckdns.org
 EOF
 docker compose up -d
 ```
+
+## Commute Helper: password and failed-login bans
+
+The commute site (`commute.tds-hub.duckdns.org`) needs a password on every path except
+`/healthz`, and writes a JSON access log that fail2ban reads. On the server, once:
+
+```bash
+sudo install -d -m 755 /var/log/caddy        # the access log lives here, on the host
+cd ~/apps/caddy
+docker compose exec caddy caddy hash-password # type the password twice; copy the hash
+nano .env
+```
+
+and add these lines. Keep the hash in **single quotes**: it contains `$` signs, which Docker
+Compose would otherwise try to expand.
+
+```
+COMMUTE_SITE_ADDRESS=commute.tds-hub.duckdns.org
+COMMUTE_BASIC_AUTH_USER=<your user name>
+COMMUTE_BASIC_AUTH_HASH='$2a$14$...'
+```
+
+Then `docker compose up -d` (it recreates Caddy: a few seconds of downtime for every app) and
+check with `docker compose exec caddy caddy validate --config /etc/caddy/Caddyfile`.
+
+Install the fail2ban jail (5 failed logins in 10 minutes bans the IP for an hour) from this
+`edge/` directory:
+
+```bash
+sudo cp fail2ban/filter.d/caddy-auth.conf /etc/fail2ban/filter.d/
+sudo cp fail2ban/jail.d/caddy-auth.local /etc/fail2ban/jail.d/
+sudo fail2ban-client reload
+sudo fail2ban-client status caddy-auth
+```
+
+Only requests that sent a password count; a browser's first visit (a 401 before it asks for
+the password) does not. The jail bans on Docker's `DOCKER-USER` chain, so it blocks the web
+ports and leaves SSH alone. To lift a ban: `sudo fail2ban-client set caddy-auth unbanip <ip>`.
 
 ## Deploying a change
 

@@ -300,8 +300,10 @@ def _fail2ban_regex(tmp_path, line):
     return result.stdout
 
 
+# CI installs fail2ban, so there these tests always run; locally they skip without it.
 fail2ban_regex = pytest.mark.skipif(
-    subprocess.run(["which", "fail2ban-regex"], capture_output=True).returncode != 0,
+    not os.environ.get("CI")
+    and subprocess.run(["which", "fail2ban-regex"], capture_output=True).returncode != 0,
     reason="fail2ban-regex not installed (CI installs it)",
 )
 

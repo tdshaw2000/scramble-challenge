@@ -1,0 +1,16 @@
+# Bans an IP that fails the commute site's basic auth 5 times in 10 minutes, for 1 hour.
+# Install: see ../README.md. Reads the JSON access log the Caddyfile's commute block writes.
+[caddy-auth]
+enabled = true
+filter = caddy-auth
+logpath = /var/log/caddy/access.log
+backend = auto
+maxretry = 5
+findtime = 10m
+bantime = 1h
+# Caddy runs in Docker with published ports, so its traffic is forwarded and never passes the
+# host's INPUT chain: a ban there would do nothing. DOCKER-USER sees it before Docker's own
+# rules. allports drops the IP's TCP and UDP (HTTP/3) traffic to the containers; only Caddy
+# publishes ports, so in practice that is 80 and 443. SSH is on INPUT and is not affected.
+banaction = iptables-allports
+chain = DOCKER-USER
