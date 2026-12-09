@@ -23,9 +23,17 @@ services:
       PUZZLE_SITE_ADDRESS: ${PUZZLE_SITE_ADDRESS:-:8082}
       # And for the tds-hub home page.
       HUB_SITE_ADDRESS: ${HUB_SITE_ADDRESS:-:8083}
+      # And for commute-helper, plus its basic-auth login. The defaults only let the stack
+      # start in CI and local runs: the hash is of a random password that was thrown away, so
+      # nobody can sign in with it. The real values live in ~/apps/caddy/.env on the server.
+      COMMUTE_SITE_ADDRESS: ${COMMUTE_SITE_ADDRESS:-:8084}
+      COMMUTE_BASIC_AUTH_USER: ${COMMUTE_BASIC_AUTH_USER:-unset}
+      COMMUTE_BASIC_AUTH_HASH: ${COMMUTE_BASIC_AUTH_HASH:-$$2a$$14$$XAszSFnEcl9Jqkwu.4x4jOYgkMMU5rwrRhd5ySDvqLNAmEo0A0QcC}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data  # HTTPS certificates; keep them to avoid Let's Encrypt rate limits
+      # The commute site's access log, on the host so fail2ban can read it (fail2ban/).
+      - /var/log/caddy:/var/log/caddy
     networks:
       - edge
 
